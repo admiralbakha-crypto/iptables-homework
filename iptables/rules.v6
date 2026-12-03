@@ -1,0 +1,22 @@
+# /etc/iptables/rules.v6
+# Те же правила для IPv6, чтобы внешние подключения нельзя было
+# сделать в обход IPv4-фильтра.
+
+*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT ACCEPT [0:0]
+
+-A INPUT -i lo -j ACCEPT
+-A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+-A INPUT -m conntrack --ctstate INVALID -j DROP
+
+# ICMPv6 обязателен: без него не работает обнаружение соседей (NDP),
+# и IPv6 на интерфейсе просто перестанет работать
+-A INPUT -p ipv6-icmp -j ACCEPT
+
+-A INPUT -p tcp --dport 22  -m conntrack --ctstate NEW -j ACCEPT
+-A INPUT -p tcp --dport 80  -m conntrack --ctstate NEW -j ACCEPT
+-A INPUT -p tcp --dport 443 -m conntrack --ctstate NEW -j ACCEPT
+
+COMMIT

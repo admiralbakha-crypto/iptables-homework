@@ -1,0 +1,28 @@
+# /etc/iptables/rules.v4
+# Правила фильтрации IPv4.
+# Входящие: разрешены только TCP 22 (SSH), 80 (HTTP), 443 (HTTPS),
+# всё остальное снаружи отбрасывается (политика DROP).
+# Восстанавливается при загрузке службой netfilter-persistent.
+
+*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT ACCEPT [0:0]
+
+# Локальный интерфейс (сервисы на самой машине общаются через lo)
+-A INPUT -i lo -j ACCEPT
+
+# Ответы на соединения, которые машина открыла сама (apt, DNS и т.п.),
+# и уже установленные сессии (например, текущий SSH)
+-A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+
+# Битые / неопознанные пакеты — сразу в DROP
+-A INPUT -m conntrack --ctstate INVALID -j DROP
+
+# Разрешённые входящие TCP-порты
+-A INPUT -p tcp --dport 22  -m conntrack --ctstate NEW -j ACCEPT
+-A INPUT -p tcp --dport 80  -m conntrack --ctstate NEW -j ACCEPT
+-A INPUT -p tcp --dport 443 -m conntrack --ctstate NEW -j ACCEPT
+
+# Всё остальное отбрасывается политикой INPUT DROP
+COMMIT
